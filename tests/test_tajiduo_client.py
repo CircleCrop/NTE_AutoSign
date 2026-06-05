@@ -57,14 +57,6 @@ def password_only_config():
     )
 
 
-def secure_form_config():
-    return TajiduoConfig(
-        game_id="1289",
-        role_id="654",
-        secure_login_form="appId=10551&username=encrypted-user&password=encrypted-password&sign=signed&t=1770000000000",
-    )
-
-
 class TajiduoClientTests(unittest.TestCase):
     def test_signs_when_today_not_signed(self):
         session = FakeSession(
@@ -228,54 +220,16 @@ class TajiduoClientTests(unittest.TestCase):
         with self.assertRaisesRegex(TajiduoError, "账号密码登录失败.*用户名或密码错误"):
             client.sign()
 
-    def test_secure_login_form_logs_in_without_plain_password(self):
-        saved = []
-        session = FakeSession(
-            [
-                FakeResponse({"code": 0, "message": "ok", "result": {"token": "laohu-token", "userId": 166970629}}),
-                FakeResponse({"code": 0, "ok": True, "data": {"accessToken": "new-access", "refreshToken": "new-refresh"}}),
-                FakeResponse({"code": 0, "ok": True, "data": {"todaySign": False}}),
-                FakeResponse({"code": 0, "ok": True, "msg": "ok"}),
-                FakeResponse({"code": 0, "ok": True, "data": {"todaySign": True}}),
-            ]
-        )
-        client = TajiduoClient(secure_form_config(), session=session, save_config=saved.append)
-
-        result = client.sign()
-
-        self.assertEqual(result.message, "签到成功")
-        self.assertEqual(
-            [call["url"] for call in session.calls],
-            [
-                client.SECURE_LOGIN_URL,
-                client.BBS_LOGIN_URL,
-                client.STATE_URL,
-                client.SIGN_URL,
-                client.STATE_URL,
-            ],
-        )
-        self.assertEqual(session.calls[0]["data"]["appId"], "10551")
-        self.assertEqual(session.calls[1]["data"], {"appId": "10551", "token": "laohu-token", "userIdentity": "166970629"})
-        self.assertEqual(saved[-1].access_token, "new-access")
-
-    def test_bbs_login_uses_dynamic_ds_for_secure_login_form(self):
+    def test_bbs_login_uses_dynamic_ds_for_password_login(self):
         session = FakeSession(
             [
                 FakeResponse({"code": 0, "message": "ok", "result": {"token": "laohu-token", "userId": 166970629}}),
                 FakeResponse({"code": 0, "ok": True, "data": {"accessToken": "new-access", "refreshToken": "new-refresh"}}),
                 FakeResponse({"code": 0, "ok": True, "data": {"todaySign": True}}),
             ]
-        )
-        config = TajiduoConfig(
-            game_id="1289",
-            role_id="654",
-            secure_login_form=(
-                "appId=10551&deviceId=ios-device-id&username=encrypted-user&password=encrypted-password"
-                "&sign=signed&t=1770000000000"
-            ),
         )
         client = TajiduoClient(
-            config,
+            TajiduoConfig(username="alice", password="secret", device_id="device-1", role_id="654"),
             session=session,
             now_ms=lambda: 1770000000123,
             random_text=lambda length: "AbCd1234",
@@ -286,5 +240,5 @@ class TajiduoClientTests(unittest.TestCase):
         headers = session.calls[1]["headers"]
         self.assertEqual(headers["appversion"], "1.2.4")
         self.assertEqual(headers["platform"], "ios")
-        self.assertEqual(headers["deviceid"], "ios-device-id")
+        self.assertEqual(headers["deviceid"], "device-1")
         self.assertEqual(headers["ds"], "1770000000,AbCd1234,075ed8cda8835e64bc513485e7f20b27")

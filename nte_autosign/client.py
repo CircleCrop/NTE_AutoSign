@@ -18,7 +18,6 @@ import string
 import time
 from dataclasses import dataclass
 from typing import Callable
-from urllib.parse import parse_qsl
 
 import requests
 
@@ -122,7 +121,7 @@ class TajiduoClient:
         data = payload.get("data")
         if not isinstance(data, dict) or not data.get("accessToken") or not data.get("refreshToken"):
             if not self._can_password_login():
-                raise TajiduoError("刷新 token 失败：接口未返回新的 token，请重新抓取已登录 HAR")
+                raise TajiduoError("刷新 token 失败：接口未返回新的 token，请检查账号密码配置")
             # 有些 refresh 失败仍然返回 HTTP 200，所以这里也走完整登录兜底。
             self.password_login()
             return
@@ -148,8 +147,6 @@ class TajiduoClient:
         try:
             _raise_api_failure("secureLogin", secure_payload)
         except TajiduoError as exc:
-            if self.config.secure_login_form:
-                raise
             raise TajiduoError(f"账号密码登录失败：{exc}") from exc
         result = secure_payload.get("result")
         laohu_token = result.get("token") if isinstance(result, dict) else None
@@ -165,7 +162,7 @@ class TajiduoClient:
             "bbsLogin",
             method="POST",
             url=self.BBS_LOGIN_URL,
-            headers=self._bbs_login_headers(app_id=str(app_id), login_form=login_form),
+            headers=self._bbs_login_headers(login_form=login_form),
             data={"appId": str(app_id), "token": str(laohu_token), "userIdentity": str(user_identity)},
             retry_auth=False,
         )
@@ -206,7 +203,7 @@ class TajiduoClient:
         if state:
             return SignResult(message="今日已签到", already_signed=True)
         if not self.config.role_id:
-            raise TajiduoError("签到缺少 TAJIDUO_ROLE_ID；请使用账号密码配置自动查询角色，或从 HAR 导出 roleId")
+            raise TajiduoError("签到缺少 TAJIDUO_ROLE_ID；请检查账号密码登录后的角色查询结果")
 
         payload = self._request_json(
             "sign",
@@ -303,15 +300,14 @@ class TajiduoClient:
             "user-agent": APP_USER_AGENT,
         }
 
-    def _bbs_login_headers(self, *, app_id: str, login_form: dict[str, str]) -> dict[str, str]:
+    def _bbs_login_headers(self, *, login_form: dict[str, str]) -> dict[str, str]:
         """把 secureLogin token 换成 BBS token 时使用的 header。"""
-        platform = "ios" if app_id == "10551" else "android"
         device_id = login_form.get("deviceId") or self._device_id()
         return {
             "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
             "authorization": "",
             "appversion": BBS_APP_VERSION,
-            "platform": platform,
+            "platform": "ios",
             "deviceid": device_id,
             "user-agent": APP_USER_AGENT,
             # BBS 登录要求每次请求都有 ds：当前秒级时间戳、随机串和盐值 MD5。
@@ -319,19 +315,12 @@ class TajiduoClient:
         }
 
     def _can_password_login(self) -> bool:
-        return bool(self.config.secure_login_form or (self.config.username and self.config.password))
+        return bool(self.config.username and self.config.password)
 
     def _secure_login_form(self) -> dict[str, str]:
-        """构造或复用发送到 /openApi/secureLogin 的表单。"""
-        if self.config.secure_login_form:
-            # HAR 导入表单只用于兼容旧配置。表单必须已经包含 SDK 签名，
-            # 因为这类 profile 未必保存了原始账号密码。
-            form = dict(parse_qsl(self.config.secure_login_form, keep_blank_values=True))
-            if not form.get("appId") or not form.get("sign") or not form.get("t"):
-                raise TajiduoError("TAJIDUO_SECURE_LOGIN_FORM 缺少 appId、sign 或 t")
-            return form
+        """用账号密码构造发送到 /openApi/secureLogin 的表单。"""
         if not self.config.username or not self.config.password:
-            raise TajiduoError("账号密码登录缺少 TAJIDUO_USERNAME/TAJIDUO_PASSWORD 或 TAJIDUO_SECURE_LOGIN_FORM")
+            raise TajiduoError("账号密码登录缺少 TAJIDUO_USERNAME/TAJIDUO_PASSWORD")
         return build_ios_secure_login_params(
             username=self.config.username,
             password=self.config.password,
