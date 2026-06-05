@@ -1,0 +1,34 @@
+# Local secrets and runtime state
+data/**/*.env
+data/*.env
+.local/
+.env
+.envrc
+
+# Captures may contain account tokens.
+*.har
+*.session.json
+
+# Python
+__pycache__/
+*.py[codz]
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+build/
+dist/
+
+# Test and tool caches
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

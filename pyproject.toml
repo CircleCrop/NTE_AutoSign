@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nte-autosign"
+version = "0.1.0"
+description = "Tajiduo app daily sign-in helper for Neverness to Everness community rewards."
+readme = "Readme.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "NTE_AutoSign contributors" }]
+dependencies = [
+    "cryptography>=42.0.0",
+    "requests>=2.31.0",
+]
+
+[project.scripts]
+nte-autosign = "nte_autosign.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nte_autosign*"]
