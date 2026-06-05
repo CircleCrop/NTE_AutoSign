@@ -1,110 +1,65 @@
 # NTE_AutoSign
 
-> 🎯 异环塔吉多每日签到助手
->
-> 每天自动点一下，不用手动签到！适合配合 cron、systemd timer 等定时工具使用。
+> 🎯 异环塔吉多每日签到助手 | 每天自动点一下，不用手动签到！
+
+> 异环设置密码：游戏客户端内设置 - 账号 - 用户中心（点击跳转）- 修改密码
 
 ## ✨ 功能
 
-- 🔐 **账号自动登录** — 支持账号密码登录
-- 🔄 **智能刷新** — 自动获取并缓存签到接口 token，refresh token 失效自动降级重新登录
-- 🎯 **自动签到** — 首次运行自动查询绑定角色，每次签到前检查状态（已签到直接退出）
-- 📋 **配置管理** — 自动保存 token 和角色 ID
-- 🌍 **易于集成** — 简洁的中文输出，完美兼容日志、读屏、通知转发等场景
+- 🔐 **自动登录**
+- 🔄 **智能刷新**
+- 🎯 **自动签到**
+- 📋 **配置管理**
 
-## 🚀 快速上手
+## 🚀 快速开始
 
-### 1️⃣ 安装依赖
-
-```bash
-cd /path/to/NTE_AutoSign
-python -m pip install -r requirements.txt
-```
-
-或者安装为命令行工具（推荐）：
+### 1️⃣ 安装
 
 ```bash
-python -m pip install -e .
+pip install -r requirements.txt
 ```
 
-### 2️⃣ 创建配置文件
+### 2️⃣ 配置账号
 
-新建配置目录：
+创建 `data/tajiduo/friend.env`：
 
-```bash
-mkdir -p data/tajiduo
-```
+> 异环设置密码：游戏客户端内设置 - 账号 - 用户中心（点击跳转）- 修改密码
 
-创建配置文件 `data/tajiduo/friend.env`，填入账号密码：
-
-```text
+```env
 TAJIDUO_USERNAME=你的账号
 TAJIDUO_PASSWORD=你的密码
 ```
 
-**可选：** 如果要固定设备标识：
-
-```text
-TAJIDUO_DEVICE_ID=固定设备标识
-```
-
-不填会自动生成稳定的伪设备号。
-
 ### 3️⃣ 开始签到
-
-如果安装了命令行工具：
-
-```bash
-nte-autosign sign --profile friend
-```
-
-或者用模块方式运行：
 
 ```bash
 python -m nte_autosign sign --profile friend
 ```
 
-看到这样的输出就成功了：
+看到 `签到成功` 或 `今日已签到` 就是成功了！
 
-```
-签到成功
-```
+> 💡 首次运行后会自动保存 token 和角色 ID，下次无需重新登录
 
-或者已经签过了：
+### 4️⃣ 多账号管理
 
-```
-今日已签到
-```
-
-> 💡 **提示** — 首次运行后，工具会自动保存 `TAJIDUO_ACCESS_TOKEN`、`TAJIDUO_REFRESH_TOKEN` 和 `TAJIDUO_ROLE_ID` 到配置文件，下次就不需要重新登录了。
-
-## ⏰ 定时执行
-
-使用 cron 每天早上 09:10 自动签到：
+为不同账号创建不同的配置文件：
 
 ```bash
-10 9 * * * cd /path/to/NTE_AutoSign && /usr/bin/env python -m nte_autosign sign --profile friend >> .local/tajiduo-signin.log 2>&1
+# 小号配置
+data/tajiduo/alt.env
+
+# 大号配置
+data/tajiduo/main.env
 ```
 
-或者用 pyenv 管理的 Python：
+然后分别执行：
 
 ```bash
-10 9 * * * cd /path/to/NTE_AutoSign && ~/.pyenv/shims/python -m nte_autosign sign --profile friend >> .local/tajiduo-signin.log 2>&1
+nte-autosign sign --profile alt
+nte-autosign sign --profile main
 ```
 
-## 🔧 配置字段说明
-
-| 字段                    | 必需   | 说明                            |
-| ----------------------- | ------ | ------------------------------- |
-| `TAJIDUO_USERNAME`      | ✅ 必需 | 塔吉多账号                      |
-| `TAJIDUO_PASSWORD`      | ✅ 必需 | 塔吉多密码                      |
-| `TAJIDUO_DEVICE_ID`     | ❌ 可选 | 固定设备标识（不填自动生成）    |
-| `TAJIDUO_GAME_ID`       | ❌ 可选 | 游戏 ID，默认 `1289`            |
-| `TAJIDUO_ROLE_ID`       | 📝 自动 | 绑定角色 ID，首次登录后自动查询 |
-| `TAJIDUO_ACCESS_TOKEN`  | 📝 自动 | 签到接口 token                  |
-| `TAJIDUO_REFRESH_TOKEN` | 📝 自动 | refresh token                   |
-
-## 👨‍💻 开发
+## ⚙️ 开发
 
 ### 运行测试
 
@@ -123,24 +78,28 @@ python -m compileall -q nte_autosign tests
 确认没有误跟踪密钥文件：
 
 ```bash
-git ls-files 'data/**/*.env' '*.session.json'
+git ls-files 'data/**/*.env' '*.har' '*.session.json'
 ```
 
 ## ⚠️ 免责声明与风险提示
 
 > [!Important]
 >
-> **本项目是第三方开源工具，与《异环》、塔吉多 APP 及其发行、运营、开发主体完全无关。**
+> 本项目是第三方开源工具，与《异环》、塔吉多 APP 及其发行、运营、开发主体没有从属或官方关联。
 >
-> 本项目仅模拟塔吉多 APP 的常规网络操作（登录、查询、签到），**不涉及游戏客户端，不修改任何游戏文件或数据**，不会破坏游戏平衡或提供不公平优势。
+> 本工具只模拟塔吉多 APP 已有的登录、查询、签到网络步骤，不启动、不读取、不修改《异环》游戏客户端数据。源码完全开源，可审计。
+>
+> 请只在你拥有合法使用权、且已取得账号持有人明确同意的账号上使用本工具。
 
-### 重要提示
-
-- 🔒 **仅在自己的账号上使用** — 请确保账号持有人明确同意
-- 📋 **了解风险** — 使用本工具可能触发风控策略，账号、奖励等后果由使用者自行承担
-- 🚫 **禁止商业使用** — 不得用于商业、批量运营、薅取资源或规避平台规则
-
-**您应充分了解并自愿承担使用本工具可能带来的所有风险。**
+> [!Caution]
+>
+> 使用本工具可能违反相关服务条款或触发风控策略。官方可能识别为异常登录并采取措施。
+> 
+> 配置文件包含账号密码，务必妥善保管。
+>
+> 本项目仅供学习、研究和个人自动化使用。不得用于商业用途、账号批量运营或其他不当用途。
+>
+> 账号、奖励、数据或其他后果由使用者自行承担。您应充分了解并自愿承担使用本工具可能带来的所有风险。
 
 ## 📝 许可证
 
