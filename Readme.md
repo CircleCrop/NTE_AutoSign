@@ -21,7 +21,7 @@ pip install -r requirements.txt
 
 ### 2️⃣ 配置账号
 
-创建 `data/tajiduo/friend.env`：
+创建 `data/friend.env`：
 
 > 异环设置密码：游戏客户端内设置 - 账号 - 用户中心（点击跳转）- 修改密码
 
@@ -46,10 +46,10 @@ python -m nte_autosign sign --profile friend
 
 ```bash
 # 小号配置
-data/tajiduo/alt.env
+data/alt.env
 
 # 大号配置
-data/tajiduo/main.env
+data/main.env
 ```
 
 然后分别执行：

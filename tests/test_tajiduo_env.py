@@ -21,7 +21,7 @@ class TajiduoEnvTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             loaded = load_profile_config("friend", data_dir=directory)
 
-        self.assertTrue(str(path).endswith("data/tajiduo/friend.env") or str(path).endswith("tajiduo/friend.env"))
+        self.assertTrue(str(path).endswith("data/friend.env") or str(path).endswith("friend.env"))
         self.assertIn("TAJIDUO_ACCESS_TOKEN=access-token", text)
         self.assertIn("TAJIDUO_REFRESH_TOKEN=refresh-token", text)
         self.assertIn("TAJIDUO_GAME_ID=1289", text)
@@ -38,8 +38,7 @@ class TajiduoEnvTests(unittest.TestCase):
 
     def test_missing_required_value_raises_clear_error(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "tajiduo" / "friend.env"
-            path.parent.mkdir(parents=True)
+            path = Path(directory) / "friend.env"
             path.write_text("TAJIDUO_GAME_ID=1289\n", encoding="utf-8")
 
             with self.assertRaisesRegex(ValueError, "TAJIDUO_USERNAME/TAJIDUO_PASSWORD"):
@@ -47,8 +46,7 @@ class TajiduoEnvTests(unittest.TestCase):
 
     def test_password_only_profile_uses_default_game_and_empty_tokens(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "tajiduo" / "friend.env"
-            path.parent.mkdir(parents=True)
+            path = Path(directory) / "friend.env"
             path.write_text("TAJIDUO_USERNAME=alice\nTAJIDUO_PASSWORD=secret\n", encoding="utf-8")
 
             loaded = load_profile_config("friend", data_dir=directory)

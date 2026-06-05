@@ -37,7 +37,7 @@ class TajiduoConfig:
 
 def profile_path(profile: str, *, data_dir: str | Path = "data") -> Path:
     """返回指定 profile 对应的本地 env 路径。"""
-    return Path(data_dir) / "tajiduo" / f"{profile}.env"
+    return Path(data_dir) / f"{profile}.env"
 
 
 def load_profile_config(profile: str, *, data_dir: str | Path = "data") -> TajiduoConfig:
