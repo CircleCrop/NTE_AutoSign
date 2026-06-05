@@ -1,2 +1,1 @@
-"""Tajiduo daily sign-in helpers."""
-
+"""塔吉多每日签到工具。"""

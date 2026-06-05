@@ -1,3 +1,9 @@
+"""导入旧 HAR 抓包的兼容工具。
+
+账号密码登录是正常路径。HAR 支持主要用于迁移早期私有 profile，或用于查看
+塔吉多 APP 签到时实际访问了哪些端点。
+"""
+
 from __future__ import annotations
 
 import base64
@@ -12,6 +18,8 @@ from .env_config import TajiduoConfig
 
 @dataclass(frozen=True)
 class RequestTemplate:
+    """从 HAR entry 中抽出的最小请求结构。"""
+
     name: str
     method: str
     url: str
@@ -22,6 +30,8 @@ class RequestTemplate:
 
 @dataclass(frozen=True)
 class TajiduoHarCapture:
+    """从抓包创建 token 型 profile 所需的字段。"""
+
     state: RequestTemplate
     rewards: RequestTemplate
     sign: RequestTemplate
@@ -49,6 +59,7 @@ TARGETS = {
 
 
 def load_har_capture(path: str | Path) -> TajiduoHarCapture:
+    """从已登录 HAR 中读取签到接口 token 和必要 ID。"""
     with Path(path).open("r", encoding="utf-8") as handle:
         har = json.load(handle)
 
@@ -58,6 +69,8 @@ def load_har_capture(path: str | Path) -> TajiduoHarCapture:
         request = entry.get("request") or {}
         split = urlsplit(request.get("url", ""))
         for name, target_path in TARGETS.items():
+            # 浏览器抓包会记录 CORS OPTIONS 预检；预检没有有效 authorization
+            # 或表单数据，所以只把真实 API 请求作为模板。
             if name not in found and split.path == target_path and request.get("method") != "OPTIONS":
                 found[name] = _template_from_entry(name, entry)
                 if name == "refresh":
@@ -95,6 +108,11 @@ def load_har_capture(path: str | Path) -> TajiduoHarCapture:
 
 
 def extract_secure_login_form(path: str | Path) -> str:
+    """从登录 HAR 中提取原始 secureLogin 表单 body。
+
+    这是旧配置的兼容出口：表单里已经包含加密后的账号字段和签名，因此客户端
+    可以在不知道原始账号密码的情况下重放它。
+    """
     with Path(path).open("r", encoding="utf-8") as handle:
         har = json.load(handle)
 
@@ -111,6 +129,7 @@ def extract_secure_login_form(path: str | Path) -> str:
 
 
 def _template_from_entry(name: str, entry: dict[str, Any]) -> RequestTemplate:
+    """把单个 HAR entry 转成测试和导入逻辑使用的紧凑结构。"""
     request = entry.get("request") or {}
     split = urlsplit(request.get("url", ""))
     url = urlunsplit((split.scheme, split.netloc, split.path, "", ""))
@@ -126,6 +145,7 @@ def _template_from_entry(name: str, entry: dict[str, Any]) -> RequestTemplate:
 
 
 def _sanitize_headers(headers: list[dict[str, str]]) -> dict[str, str]:
+    """丢弃伪 header，并把 header 名标准化为小写，方便查找。"""
     sanitized: dict[str, str] = {}
     for header in headers:
         name = (header.get("name") or "").strip().lower()
@@ -137,6 +157,7 @@ def _sanitize_headers(headers: list[dict[str, str]]) -> dict[str, str]:
 
 
 def _parse_post_data(post_data: dict[str, Any]) -> dict[str, str]:
+    """解析 HAR 中的 application/x-www-form-urlencoded 请求体。"""
     text = post_data.get("text")
     if not text:
         return {}
@@ -145,6 +166,7 @@ def _parse_post_data(post_data: dict[str, Any]) -> dict[str, str]:
 
 
 def _response_json(entry: dict[str, Any]) -> dict[str, Any]:
+    """尽可能把 HAR 响应体解码成 JSON 对象。"""
     content = (entry.get("response") or {}).get("content") or {}
     text = content.get("text") or ""
     if not text:
@@ -159,4 +181,5 @@ def _response_json(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def _authorization(headers: dict[str, str]) -> str:
+    """返回抓包里的 authorization header。"""
     return str(headers.get("authorization") or "").strip()
