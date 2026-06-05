@@ -15,6 +15,8 @@
 
 ### 1️⃣ 安装
 
+可以在 GitHub Release 下载对应系统的可执行文件；也可以用 Python 直接运行：
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -24,6 +26,7 @@ pip install -r requirements.txt
 创建 `data/friend.env`：
 
 > 异环设置密码：游戏客户端内设置 - 账号 - 用户中心（点击跳转）- 修改密码
+> 第一次运行时如果没有 `data` 文件夹，会自动创建 `data/example.env` 样板。
 
 ```env
 TAJIDUO_USERNAME=你的账号

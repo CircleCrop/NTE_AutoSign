@@ -10,7 +10,7 @@ import argparse
 import sys
 
 from .client import TajiduoClient, TajiduoError
-from .env_config import load_profile_config, write_profile_config
+from .env_config import ensure_data_dir, load_profile_config, write_profile_config
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
 def _sign(args: argparse.Namespace) -> int:
     """加载 profile，执行签到，并在登录态变化后写回 env。"""
     try:
+        ensure_data_dir(args.data_dir)
         config = load_profile_config(args.profile, data_dir=args.data_dir)
 
         def save_config(updated_config):

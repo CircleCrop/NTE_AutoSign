@@ -1,4 +1,6 @@
 import io
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -21,6 +23,17 @@ class TajiduoCliTests(unittest.TestCase):
         self.assertNotIn("export", help_text)
         self.assertNotIn("import-login", help_text)
 
+    def test_module_entrypoint_shows_help(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "nte_autosign", "--help"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sign", result.stdout)
+
     def test_sign_outputs_message_and_returns_zero(self):
         stdout = io.StringIO()
         with patch("nte_autosign.cli.load_profile_config", return_value=object()):
@@ -42,3 +55,17 @@ class TajiduoCliTests(unittest.TestCase):
 
         self.assertEqual(code, 1)
         self.assertIn("签到失败", stderr.getvalue())
+
+    def test_sign_missing_profile_creates_sample_env(self):
+        stderr = io.StringIO()
+        with tempfile.TemporaryDirectory() as directory:
+            data_dir = Path(directory) / "data"
+
+            with redirect_stderr(stderr):
+                code = main(["sign", "--profile", "missing", "--data-dir", str(data_dir)])
+
+            sample_path = data_dir / "example.env"
+            self.assertEqual(code, 1)
+            self.assertTrue(sample_path.exists())
+            self.assertIn("TAJIDUO_USERNAME=", sample_path.read_text(encoding="utf-8"))
+            self.assertIn("没有找到塔吉多配置文件", stderr.getvalue())

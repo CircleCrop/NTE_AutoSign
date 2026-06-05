@@ -11,6 +11,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 DEFAULT_GAME_ID = "1289"
+SAMPLE_ENV = """# 异环塔吉多每日签到配置样板。
+# 复制为 data/<profile>.env 后填写账号密码。
+TAJIDUO_USERNAME=
+TAJIDUO_PASSWORD=
+# 可选：不填时会在首次登录后自动生成并写回。
+# TAJIDUO_DEVICE_ID=
+"""
 
 
 @dataclass(frozen=True)
@@ -38,6 +45,17 @@ class TajiduoConfig:
 def profile_path(profile: str, *, data_dir: str | Path = "data") -> Path:
     """返回指定 profile 对应的本地 env 路径。"""
     return Path(data_dir) / f"{profile}.env"
+
+
+def ensure_data_dir(data_dir: str | Path = "data") -> Path:
+    """确保配置目录存在，并在首次创建目录时释放一个可复制的样板 env。"""
+    directory = Path(data_dir)
+    sample_path = directory / "example.env"
+    directory_was_missing = not directory.exists()
+    directory.mkdir(parents=True, exist_ok=True)
+    if directory_was_missing and not sample_path.exists():
+        sample_path.write_text(SAMPLE_ENV, encoding="utf-8")
+    return sample_path
 
 
 def load_profile_config(profile: str, *, data_dir: str | Path = "data") -> TajiduoConfig:

@@ -2,10 +2,36 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from nte_autosign.env_config import TajiduoConfig, load_profile_config, write_profile_config
+from nte_autosign.env_config import TajiduoConfig, ensure_data_dir, load_profile_config, write_profile_config
 
 
 class TajiduoEnvTests(unittest.TestCase):
+    def test_ensure_data_dir_creates_sample_when_directory_is_missing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data_dir = Path(directory) / "data"
+
+            sample_path = ensure_data_dir(data_dir)
+
+            self.assertTrue(data_dir.is_dir())
+            self.assertEqual(sample_path, data_dir / "example.env")
+            sample_text = sample_path.read_text(encoding="utf-8")
+            self.assertIn("TAJIDUO_USERNAME=", sample_text)
+            self.assertIn("TAJIDUO_PASSWORD=", sample_text)
+            self.assertNotIn("TAJIDUO_ACCESS_TOKEN", sample_text)
+            self.assertNotIn("TAJIDUO_REFRESH_TOKEN", sample_text)
+
+    def test_ensure_data_dir_does_not_overwrite_existing_sample(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data_dir = Path(directory) / "data"
+            data_dir.mkdir()
+            sample_path = data_dir / "example.env"
+            sample_path.write_text("custom sample\n", encoding="utf-8")
+
+            returned_path = ensure_data_dir(data_dir)
+
+            self.assertEqual(returned_path, sample_path)
+            self.assertEqual(sample_path.read_text(encoding="utf-8"), "custom sample\n")
+
     def test_write_and_load_profile_config(self):
         config = TajiduoConfig(
             access_token="access-token",
